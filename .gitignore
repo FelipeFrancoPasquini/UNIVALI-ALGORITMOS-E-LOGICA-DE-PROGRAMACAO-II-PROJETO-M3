@@ -1,0 +1,12 @@
+# Ignora as pastas de build do CMake (como a que aparece na sua imagem)
+cmake-build-*/
+
+# Ignora configurações locais do CLion
+.idea/
+
+# Ignora binários e objetos compilados
+*.exe
+*.obj
+*.o
+*.a
+*.dll
