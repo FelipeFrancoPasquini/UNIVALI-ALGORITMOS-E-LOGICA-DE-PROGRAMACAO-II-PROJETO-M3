@@ -1,133 +1,140 @@
 #include "Masmorra.h"
 
-void Masmorra::inicializarEstado() {
-    indiceSalaX = 0; 
-    indiceSalaY = 0;
-    
-    for(int eixoY = 0; eixoY < QUANTIDADE_MAXIMA_SALAS; eixoY++) {
-        for(int eixoX = 0; eixoX < QUANTIDADE_MAXIMA_SALAS; eixoX++) {
-            matrizDeSalasDescobertas[eixoY][eixoX] = false;
+void Masmorra::inicializar_estado() {
+    indice_sala_x = 0;
+    indice_sala_y = 0;
+
+    for (int eixo_y = 0; eixo_y < TAMANHO_MATRIZ_SALAS; eixo_y++) {
+        for (int eixo_x = 0; eixo_x < TAMANHO_MATRIZ_SALAS; eixo_x++) {
+            matriz_salas_descobertas[eixo_y][eixo_x] = false;
         }
     }
-    matrizDeSalasDescobertas[0][0] = true;
+    matriz_salas_descobertas[0][0] = true;
 }
 
 void Masmorra::verificar_colisoes_e_transicoes(Jogador& jogador) {
-    const float larguraDaTela = GetScreenWidth();
-    const float alturaDaTela = GetScreenHeight();
-    const float meioDaTelaX = larguraDaTela / 2.0f;
-    const float meioDaTelaY = alturaDaTela / 2.0f;
-    const float metadeDaPorta = LARGURA_DA_PORTA / 2.0f;
-    
-    Rectangle caixaJogador = jogador.obterCaixaDeColisao();
+    const float largura_tela = static_cast<float>(GetScreenWidth());
+    const float altura_tela = static_cast<float>(GetScreenHeight());
+    const float meio_tela_x = largura_tela * 0.5f;
+    const float meio_tela_y = altura_tela * 0.5f;
+    const float metade_porta = LARGURA_PORTA * 0.5f;
 
-    // Valida se o jogador está totalmente contido na área de passagem da porta
-    bool estaNaPortaVertical = (caixaJogador.x > meioDaTelaX - metadeDaPorta) && 
-                               (caixaJogador.x + caixaJogador.width < meioDaTelaX + metadeDaPorta);
-                               
-    bool estaNaPortaHorizontal = (caixaJogador.y > meioDaTelaY - metadeDaPorta) && 
-                                 (caixaJogador.y + caixaJogador.height < meioDaTelaY + metadeDaPorta);
+    Rectangle caixa_jogador = jogador.obter_caixa_de_colisao();
+
+    // Cacheamento dos limites da porta para evitar recálculos booleanos
+    const float limite_porta_esq = meio_tela_x - metade_porta;
+    const float limite_porta_dir = meio_tela_x + metade_porta;
+    const float limite_porta_sup = meio_tela_y - metade_porta;
+    const float limite_porta_inf = meio_tela_y + metade_porta;
+
+    bool esta_na_porta_vertical = (caixa_jogador.x > limite_porta_esq) &&
+                                  (caixa_jogador.x + caixa_jogador.width < limite_porta_dir);
+
+    bool esta_na_porta_horizontal = (caixa_jogador.y > limite_porta_sup) &&
+                                    (caixa_jogador.y + caixa_jogador.height < limite_porta_inf);
 
     // --- RESOLUÇÃO DE COLISÃO OESTE (ESQUERDA) ---
-    if (caixaJogador.x < ESPESSURA_DA_PAREDE) {
-        if (indiceSalaX > 0 && estaNaPortaHorizontal) {
-            indiceSalaX--;
-            jogador.posicaoCentro.x = larguraDaTela - ESPESSURA_DA_PAREDE - jogador.tamanhoAresta;
-            matrizDeSalasDescobertas[indiceSalaY][indiceSalaX] = true;
+    if (caixa_jogador.x < ESPESSURA_PAREDE) {
+        if (indice_sala_x > 0 && esta_na_porta_horizontal) {
+            indice_sala_x--;
+            jogador.posicao_centro.x = largura_tela - ESPESSURA_PAREDE - jogador.tamanho_aresta;
+            matriz_salas_descobertas[indice_sala_y][indice_sala_x] = true;
         } else {
-            jogador.posicaoCentro.x = ESPESSURA_DA_PAREDE + jogador.tamanhoAresta / 2.0f;
+            jogador.posicao_centro.x = ESPESSURA_PAREDE + (jogador.tamanho_aresta * 0.5f);
         }
     }
     // --- RESOLUÇÃO DE COLISÃO LESTE (DIREITA) ---
-    else if (caixaJogador.x + caixaJogador.width > larguraDaTela - ESPESSURA_DA_PAREDE) {
-        if (indiceSalaX < QUANTIDADE_MAXIMA_SALAS - 1 && estaNaPortaHorizontal) {
-            indiceSalaX++;
-            jogador.posicaoCentro.x = ESPESSURA_DA_PAREDE + jogador.tamanhoAresta;
-            matrizDeSalasDescobertas[indiceSalaY][indiceSalaX] = true;
+    else if (caixa_jogador.x + caixa_jogador.width > largura_tela - ESPESSURA_PAREDE) {
+        if (indice_sala_x < TAMANHO_MATRIZ_SALAS - 1 && esta_na_porta_horizontal) {
+            indice_sala_x++;
+            jogador.posicao_centro.x = ESPESSURA_PAREDE + jogador.tamanho_aresta;
+            matriz_salas_descobertas[indice_sala_y][indice_sala_x] = true;
         } else {
-            jogador.posicaoCentro.x = larguraDaTela - ESPESSURA_DA_PAREDE - jogador.tamanhoAresta / 2.0f;
+            jogador.posicao_centro.x = largura_tela - ESPESSURA_PAREDE - (jogador.tamanho_aresta * 0.5f);
         }
     }
-    
+
     // --- RESOLUÇÃO DE COLISÃO NORTE (CIMA) ---
-    if (caixaJogador.y < ESPESSURA_DA_PAREDE) {
-        if (indiceSalaY > 0 && estaNaPortaVertical) {
-            indiceSalaY--;
-            jogador.posicaoCentro.y = alturaDaTela - ESPESSURA_DA_PAREDE - jogador.tamanhoAresta;
-            matrizDeSalasDescobertas[indiceSalaY][indiceSalaX] = true;
+    if (caixa_jogador.y < ESPESSURA_PAREDE) {
+        if (indice_sala_y > 0 && esta_na_porta_vertical) {
+            indice_sala_y--;
+            jogador.posicao_centro.y = altura_tela - ESPESSURA_PAREDE - jogador.tamanho_aresta;
+            matriz_salas_descobertas[indice_sala_y][indice_sala_x] = true;
         } else {
-            jogador.posicaoCentro.y = ESPESSURA_DA_PAREDE + jogador.tamanhoAresta / 2.0f;
+            jogador.posicao_centro.y = ESPESSURA_PAREDE + (jogador.tamanho_aresta * 0.5f);
         }
     }
     // --- RESOLUÇÃO DE COLISÃO SUL (BAIXO) ---
-    else if (caixaJogador.y + caixaJogador.height > alturaDaTela - ESPESSURA_DA_PAREDE) {
-        if (indiceSalaY < QUANTIDADE_MAXIMA_SALAS - 1 && estaNaPortaVertical) {
-            indiceSalaY++;
-            jogador.posicaoCentro.y = ESPESSURA_DA_PAREDE + jogador.tamanhoAresta;
-            matrizDeSalasDescobertas[indiceSalaY][indiceSalaX] = true;
+    else if (caixa_jogador.y + caixa_jogador.height > altura_tela - ESPESSURA_PAREDE) {
+        if (indice_sala_y < TAMANHO_MATRIZ_SALAS - 1 && esta_na_porta_vertical) {
+            indice_sala_y++;
+            jogador.posicao_centro.y = ESPESSURA_PAREDE + jogador.tamanho_aresta;
+            matriz_salas_descobertas[indice_sala_y][indice_sala_x] = true;
         } else {
-            jogador.posicaoCentro.y = alturaDaTela - ESPESSURA_DA_PAREDE - jogador.tamanhoAresta / 2.0f;
+            jogador.posicao_centro.y = altura_tela - ESPESSURA_PAREDE - (jogador.tamanho_aresta * 0.5f);
         }
     }
 }
 
 void Masmorra::desenhar_interface_minimapa() const {
-    const int larguraTotalMinimapa = QUANTIDADE_MAXIMA_SALAS * TAMANHO_BLOCO_MINIMAPA;
-    const int posicaoInicialX = GetScreenWidth() - larguraTotalMinimapa - MARGEM_LATERAL_MINIMAPA;
-    
-    // Fundo do minimapa dinâmico
+    const int largura_total_minimapa = TAMANHO_MATRIZ_SALAS * TAMANHO_MINIMAPA;
+    const int posicao_inicial_x = GetScreenWidth() - largura_total_minimapa - POSICAO_LATERAL_MINIMAPA;
+
     DrawRectangle(
-        posicaoInicialX - BORDA_FUNDO_MINIMAPA, 
-        MARGEM_SUPERIOR_MINIMAPA - BORDA_FUNDO_MINIMAPA, 
-        larguraTotalMinimapa + (BORDA_FUNDO_MINIMAPA * 2), 
-        larguraTotalMinimapa + (BORDA_FUNDO_MINIMAPA * 2), 
+        posicao_inicial_x - BORDA_FUNDO_MINIMAPA,
+        POSICAO_SUPERIOR_MINIMAPA - BORDA_FUNDO_MINIMAPA,
+        largura_total_minimapa + (BORDA_FUNDO_MINIMAPA * 2),
+        largura_total_minimapa + (BORDA_FUNDO_MINIMAPA * 2),
         COR_FUNDO_MINIMAPA
     );
 
-    // Grid de salas
-    for (int eixoY = 0; eixoY < QUANTIDADE_MAXIMA_SALAS; eixoY++) {
-        for (int eixoX = 0; eixoX < QUANTIDADE_MAXIMA_SALAS; eixoX++) {
-            int posicaoBlocoX = posicaoInicialX + (eixoX * TAMANHO_BLOCO_MINIMAPA);
-            int posicaoBlocoY = MARGEM_SUPERIOR_MINIMAPA + (eixoY * TAMANHO_BLOCO_MINIMAPA);
-            int tamanhoInterno = TAMANHO_BLOCO_MINIMAPA - ESPACAMENTO_BLOCO_MINIMAPA;
+    const int tamanho_interno = TAMANHO_MINIMAPA - ESPESSURA_GRADE_MINIMAPA;
 
-            if (eixoX == indiceSalaX && eixoY == indiceSalaY) {
-                DrawRectangle(posicaoBlocoX, posicaoBlocoY, tamanhoInterno, tamanhoInterno, WHITE);
-            } else if (matrizDeSalasDescobertas[eixoY][eixoX]) {
-                DrawRectangle(posicaoBlocoX, posicaoBlocoY, tamanhoInterno, tamanhoInterno, GRAY);
+    for (int eixo_y = 0; eixo_y < TAMANHO_MATRIZ_SALAS; eixo_y++) {
+        for (int eixo_x = 0; eixo_x < TAMANHO_MATRIZ_SALAS; eixo_x++) {
+            int posicao_bloco_x = posicao_inicial_x + (eixo_x * TAMANHO_MINIMAPA);
+            int posicao_bloco_y = POSICAO_SUPERIOR_MINIMAPA + (eixo_y * TAMANHO_MINIMAPA);
+
+            if (eixo_x == indice_sala_x && eixo_y == indice_sala_y) {
+                DrawRectangle(posicao_bloco_x, posicao_bloco_y, tamanho_interno, tamanho_interno, WHITE);
+            } else if (matriz_salas_descobertas[eixo_y][eixo_x]) {
+                DrawRectangle(posicao_bloco_x, posicao_bloco_y, tamanho_interno, tamanho_interno, GRAY);
             } else {
-                DrawRectangle(posicaoBlocoX, posicaoBlocoY, tamanhoInterno, tamanhoInterno, BLACK);
+                DrawRectangle(posicao_bloco_x, posicao_bloco_y, tamanho_interno, tamanho_interno, BLACK);
             }
         }
     }
 }
 
 void Masmorra::desenhar_cenario_sala() const {
-    const float larguraDaTela = GetScreenWidth();
-    const float alturaDaTela = GetScreenHeight();
-    const float meioDaTelaX = larguraDaTela / 2.0f;
-    const float meioDaTelaY = alturaDaTela / 2.0f;
-    const float metadeDaPorta = LARGURA_DA_PORTA / 2.0f;
+    // Variáveis inteiras garantem zero conversões implícitas pela GPU no DrawRectangle
+    const int tela_w = GetScreenWidth();
+    const int tela_h = GetScreenHeight();
+    const int espessura = static_cast<int>(ESPESSURA_PAREDE);
+    const int porta = static_cast<int>(LARGURA_PORTA);
+    const int meio_x = tela_w / 2;
+    const int meio_y = tela_h / 2;
+    const int metade_porta = porta / 2;
 
-    DrawRectangle(0, 0, larguraDaTela, alturaDaTela, COR_DO_CHAO);
+    DrawRectangle(0, 0, tela_w, tela_h, COR_DO_CHAO);
 
     // Geometria contínua das paredes
-    DrawRectangle(0, 0, larguraDaTela, ESPESSURA_DA_PAREDE, COR_DA_PAREDE);
-    DrawRectangle(0, alturaDaTela - ESPESSURA_DA_PAREDE, larguraDaTela, ESPESSURA_DA_PAREDE, COR_DA_PAREDE);
-    DrawRectangle(0, 0, ESPESSURA_DA_PAREDE, alturaDaTela, COR_DA_PAREDE);
-    DrawRectangle(larguraDaTela - ESPESSURA_DA_PAREDE, 0, ESPESSURA_DA_PAREDE, alturaDaTela, COR_DA_PAREDE);
+    DrawRectangle(0, 0, tela_w, espessura, COR_DA_PAREDE);
+    DrawRectangle(0, tela_h - espessura, tela_w, espessura, COR_DA_PAREDE);
+    DrawRectangle(0, 0, espessura, tela_h, COR_DA_PAREDE);
+    DrawRectangle(tela_w - espessura, 0, espessura, tela_h, COR_DA_PAREDE);
 
-    // Passagens das portas renderizadas apenas se existir sala conectada
-    if (indiceSalaY > 0) {
-        DrawRectangle(meioDaTelaX - metadeDaPorta, 0, LARGURA_DA_PORTA, ESPESSURA_DA_PAREDE, COR_DA_PORTA);
+    // Portas renderizadas condicionalmente
+    if (indice_sala_y > 0) {
+        DrawRectangle(meio_x - metade_porta, 0, porta, espessura, COR_DA_PORTA);
     }
-    if (indiceSalaY < QUANTIDADE_MAXIMA_SALAS - 1) {
-        DrawRectangle(meioDaTelaX - metadeDaPorta, alturaDaTela - ESPESSURA_DA_PAREDE, LARGURA_DA_PORTA, ESPESSURA_DA_PAREDE, COR_DA_PORTA);
+    if (indice_sala_y < TAMANHO_MATRIZ_SALAS - 1) {
+        DrawRectangle(meio_x - metade_porta, tela_h - espessura, porta, espessura, COR_DA_PORTA);
     }
-    if (indiceSalaX > 0) {
-        DrawRectangle(0, meioDaTelaY - metadeDaPorta, ESPESSURA_DA_PAREDE, LARGURA_DA_PORTA, COR_DA_PORTA);
+    if (indice_sala_x > 0) {
+        DrawRectangle(0, meio_y - metade_porta, espessura, porta, COR_DA_PORTA);
     }
-    if (indiceSalaX < QUANTIDADE_MAXIMA_SALAS - 1) {
-        DrawRectangle(larguraDaTela - ESPESSURA_DA_PAREDE, meioDaTelaY - metadeDaPorta, ESPESSURA_DA_PAREDE, LARGURA_DA_PORTA, COR_DA_PORTA);
+    if (indice_sala_x < TAMANHO_MATRIZ_SALAS - 1) {
+        DrawRectangle(tela_w - espessura, meio_y - metade_porta, espessura, porta, COR_DA_PORTA);
     }
 }

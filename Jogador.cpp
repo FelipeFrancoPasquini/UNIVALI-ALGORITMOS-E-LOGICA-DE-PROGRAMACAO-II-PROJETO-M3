@@ -1,40 +1,51 @@
 #include "Jogador.h"
 
-Rectangle Jogador::obterCaixaDeColisao() const {
-    return { 
-        posicaoCentro.x - tamanhoAresta / 2.0f, 
-        posicaoCentro.y - tamanhoAresta / 2.0f, 
-        tamanhoAresta, 
-        tamanhoAresta 
+Rectangle Jogador::obter_caixa_de_colisao() const {
+    const float metade_aresta = tamanho_aresta * 0.5f;
+
+    return {
+        posicao_centro.x - metade_aresta,
+        posicao_centro.y - metade_aresta,
+        tamanho_aresta,
+        tamanho_aresta
     };
 }
 
-Vector2 Jogador::lerEntradaDeTeclado() const {
-    Vector2 direcao = { 0.0f, 0.0f };
-    
-    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) direcao.x += 1.0f;
-    if (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A)) direcao.x -= 1.0f;
-    if (IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S)) direcao.y += 1.0f;
-    if (IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W)) direcao.y -= 1.0f;
-    
-    return direcao;
+Vector2 Jogador::ler_entrada_de_teclado() const {
+    return {
+        static_cast<float>((IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) - (IsKeyDown(KEY_LEFT)  || IsKeyDown(KEY_A))),
+        static_cast<float>((IsKeyDown(KEY_DOWN)  || IsKeyDown(KEY_S)) - (IsKeyDown(KEY_UP)    || IsKeyDown(KEY_W)))
+    };
 }
 
-void Jogador::processarMovimento(float tempoDecorrido) {
-    Vector2 direcaoDesejada = lerEntradaDeTeclado();
+void Jogador::processar_movimento(float tempo_decorrido) {
+    Vector2 direcao = ler_entrada_de_teclado();
 
-    // Evita cálculo de normalização se o jogador estiver parado
-    if (Vector2Length(direcaoDesejada) > 0.0f) {
-        direcaoDesejada = Vector2Normalize(direcaoDesejada);
-        Vector2 velocidadeFinal = Vector2Scale(direcaoDesejada, velocidadeDeMovimento * tempoDecorrido);
-        posicaoCentro = Vector2Add(posicaoCentro, velocidadeFinal);
+    if (direcao.x != 0.0f || direcao.y != 0.0f) {
+        direcao = Vector2Normalize(direcao);
+
+        // Operações aritméticas diretas eliminam o overhead do Raymath
+        const float multiplicador_velocidade = velocidade_de_movimento * tempo_decorrido;
+        posicao_centro.x += direcao.x * multiplicador_velocidade;
+        posicao_centro.y += direcao.y * multiplicador_velocidade;
     }
 }
 
 void Jogador::desenhar_jogador() const {
-    // Sombra (Desenhada ligeiramente abaixo do centro real)
-    DrawEllipse(posicaoCentro.x, posicaoCentro.y + tamanhoAresta / 2.0f, tamanhoAresta / 1.5f, 10.0f, COR_DA_SOMBRA);
-    
-    // Corpo principal
-    DrawRectangleRec(obterCaixaDeColisao(), BLUE);
+    const float metade_aresta = tamanho_aresta * 0.5f;
+
+    // Extração de Variáveis Mágicas para facilitar alterações de Design
+    const float proporcao_sombra = tamanho_aresta * 0.66f; // Equivalente matemático a dividir por 1.5
+    const float altura_sombra = 10.0f;
+    const Color COR_DO_JOGADOR = BLUE;
+
+    DrawEllipse(
+        static_cast<int>(posicao_centro.x),
+        static_cast<int>(posicao_centro.y + metade_aresta),
+        proporcao_sombra,
+        altura_sombra,
+        COR_DA_SOMBRA
+    );
+
+    DrawRectangleRec(obter_caixa_de_colisao(), COR_DO_JOGADOR);
 }

@@ -13,7 +13,7 @@ void configurar_janela_do_jogo() {
 void atualizar_logica_global(Jogador& jogador, Masmorra& mapa) {
     float tempo_decorrido = GetFrameTime(); //Grava a fração de segundo que se passou desde o último frame.
 
-    jogador.processarMovimento(tempo_decorrido); //Atualiza a coordenada do jogador multiplicando velocidade * tempo.
+    jogador.processar_movimento(tempo_decorrido); //Atualiza a coordenada do jogador multiplicando velocidade * tempo.
 
     mapa.verificar_colisoes_e_transicoes(jogador); //Verifica se o jogador bateu na parede ou entrou em um portal.
 }
@@ -36,9 +36,9 @@ int main() {
 
     //Declaração das entidades.
     Jogador jogador;
-    jogador.posicaoCentro = { GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };
+    jogador.posicao_centro = { GetScreenWidth() / 2.0f, GetScreenHeight() / 2.0f };
     Masmorra mapa;
-    mapa.inicializarEstado();
+    mapa.inicializar_estado();
 
     //Loop principal.
     while (!WindowShouldClose()) {

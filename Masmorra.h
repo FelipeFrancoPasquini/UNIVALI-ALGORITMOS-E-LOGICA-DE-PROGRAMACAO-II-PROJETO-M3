@@ -4,11 +4,11 @@
 #include "Constantes.h"
 
 struct Masmorra {
-    int indiceSalaX = 0;
-    int indiceSalaY = 0;
-    bool matrizDeSalasDescobertas[QUANTIDADE_MAXIMA_SALAS][QUANTIDADE_MAXIMA_SALAS] = { false };
+    int indice_sala_x = 0;
+    int indice_sala_y = 0;
+    bool matriz_salas_descobertas[TAMANHO_MATRIZ_SALAS][TAMANHO_MATRIZ_SALAS] = { false };
 
-    void inicializarEstado();
+    void inicializar_estado();
     void verificar_colisoes_e_transicoes(Jogador& jogador);
     void desenhar_interface_minimapa() const;
     void desenhar_cenario_sala() const;
